@@ -1,0 +1,136 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Detail Penjualan</h3>
+    {% if not sale.processed %}
+      <a class="btn btn-success" href="{% url 'erp:sale_process' sale.id %}">Proses Penjualan</a>
+    {% endif %}
+  </div>
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <p><strong>Tanggal:</strong> {{ sale.sale_date }}</p>
+      <p><strong>Customer:</strong> {{ sale.customer_name }}</p>
+      <p><strong>Total:</strong> {{ sale.total_amount }}</p>
+      <p><strong>Status:</strong> {% if sale.processed %}Selesai{% else %}Draft{% endif %}</p>
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Tambah Item</div>
+        <div class="card-body">
+          {% if sale.processed %}
+            <div class="alert alert-info mb-0">Penjualan sudah diproses.</div>
+          {% else %}
+            {{ item_options|json_script:"sale-item-options" }}
+            <form method="post">
+              {% csrf_token %}
+              {{ form.non_field_errors }}
+              <div x-data="itemPicker('sale-item-options')" x-init="init()">
+                <div class="mb-3">
+                  <label class="form-label">Tipe</label>
+                  <select name="item_type" class="form-select" x-model="type">
+                    {% for value, label in form.fields.item_type.choices %}
+                      <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  {{ form.item_type.errors }}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Item</label>
+                  <select name="item_id" class="form-select" x-model="itemId">
+                    <template x-for="item in items" :key="item.id">
+                      <option :value="item.id" x-text="item.label"></option>
+                    </template>
+                  </select>
+                  {{ form.item_id.errors }}
+                  {% if form.item_id.help_text %}
+                    <div class="form-text">{{ form.item_id.help_text }}</div>
+                  {% endif %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Qty</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="qty"
+                    class="form-control"
+                    value="{{ form.qty.value|default_if_none:'' }}"
+                    required
+                  >
+                  {{ form.qty.errors }}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Harga</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="price"
+                    class="form-control"
+                    value="{{ form.price.value|default_if_none:'' }}"
+                    required
+                  >
+                  {{ form.price.errors }}
+                </div>
+              </div>
+              <button class="btn btn-primary">Tambah</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Daftar Item</div>
+        <div class="card-body">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Tipe</th>
+                <th>Item ID</th>
+                <th>Qty</th>
+                <th>Harga</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>{{ item.item_type }}</td>
+                  <td>{{ item.item_id }}</td>
+                  <td>{{ item.qty }}</td>
+                  <td>{{ item.price }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-muted text-center">Belum ada item.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.addEventListener("alpine:init", () => {
+      Alpine.data("itemPicker", (scriptId) => ({
+        options: JSON.parse(document.getElementById(scriptId).textContent || "{}"),
+        type: "",
+        itemId: "",
+        get items() {
+          return this.options[this.type] || [];
+        },
+        init() {
+          const keys = Object.keys(this.options);
+          this.type = keys.length ? keys[0] : "";
+          if (this.items.length) {
+            this.itemId = this.items[0].id;
+          }
+          this.$watch("type", () => {
+            this.itemId = this.items.length ? this.items[0].id : "";
+          });
+        },
+      }));
+    });
+  </script>
+{% endblock %}

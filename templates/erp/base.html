@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ERP Konveksi UMKM</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    >
+    <style>
+      body { background: #f6f7fb; }
+      .navbar-brand { font-weight: 700; letter-spacing: 0.3px; }
+      .sidebar {
+        min-height: calc(100vh - 56px);
+        background: #111827;
+      }
+      .sidebar a { color: #cbd5f5; text-decoration: none; }
+      .sidebar a:hover { color: #ffffff; }
+      .card-header { background: #0f172a; color: #ffffff; }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/">ERP Konveksi</a>
+        <div class="d-flex gap-2">
+          {% if user.is_authenticated %}
+            <span class="navbar-text text-white">Halo, {{ user.username }}</span>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-light" type="submit">Logout</button>
+            </form>
+          {% else %}
+            <a class="btn btn-sm btn-outline-light" href="{% url 'login' %}">Login</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid">
+      <div class="row">
+        <aside class="col-md-2 p-3 sidebar">
+          <div class="mb-3 text-uppercase text-white-50 small">Menu</div>
+          <div class="d-grid gap-2">
+            <a href="/">Dashboard</a>
+            <a href="{% url 'erp:fabric_series_list' %}">Master Seri Kain</a>
+            <a href="{% url 'erp:fabric_receipt_list' %}">Penerimaan Kain</a>
+            <a href="{% url 'erp:fabric_item_list' %}">Kain Item</a>
+            <a href="{% url 'erp:product_series_list' %}">Seri Produk</a>
+            <a href="{% url 'erp:product_list' %}">Produk Manufaktur</a>
+            <a href="{% url 'erp:bundle_product_list' %}">Produk Jual (Bundling)</a>
+            <a href="{% url 'erp:bundle_stock_list' %}">Stok Bundling</a>
+            <a href="{% url 'erp:bundling_create' %}">Proses Bundling</a>
+            <a href="{% url 'erp:unbundling_create' %}">Proses Unbundling</a>
+            <a href="{% url 'erp:material_list' %}">Material</a>
+            <a href="{% url 'erp:warehouse_list' %}">Gudang</a>
+            <a href="{% url 'erp:subcontractor_list' %}">Subkon</a>
+            <a href="{% url 'erp:subcon_transfer_list' %}">Pengiriman Subkon</a>
+            <a href="{% url 'erp:cutting_batch_list' %}">Cutting</a>
+            <a href="{% url 'erp:cutting_unit_list' %}">WIP</a>
+            <a href="{% url 'erp:transfer_list' %}">Mutasi Gudang</a>
+            <a href="{% url 'erp:finished_good_list' %}">Barang Jadi</a>
+            <a href="{% url 'erp:sale_list' %}">Penjualan</a>
+            <a href="{% url 'erp:material_movement_list' %}">Mutasi Material</a>
+            <a href="{% url 'erp:closing_list' %}">Closing</a>
+            <a href="{% url 'erp:report_stock' %}">Laporan Stok</a>
+            <a href="{% url 'erp:report_inventory_value' %}">Nilai Persediaan</a>
+            <a href="{% url 'erp:report_inventory_by_warehouse' %}">Nilai Persediaan per Gudang</a>
+            <a href="{% url 'erp:report_hpp' %}">HPP per Produk</a>
+            <a href="{% url 'erp:report_hpp_series' %}">HPP per Seri Kain</a>
+            <a href="{% url 'erp:report_subcon' %}">Produktivitas Subkon</a>
+          </div>
+        </aside>
+        <main class="col-md-10 p-4">
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  </body>
+</html>

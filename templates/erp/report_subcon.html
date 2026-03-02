@@ -1,0 +1,26 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <h3 class="mb-3">Produktivitas Subkon</h3>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Subkon / Gudang</th>
+            <th>Total WIP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in subcon_data %}
+            <tr>
+              <td>{{ row.warehouse__name }}</td>
+              <td>{{ row.total }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="2" class="text-center text-muted">Belum ada data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

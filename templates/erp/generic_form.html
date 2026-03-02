@@ -1,0 +1,15 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h4 class="mb-0">{{ title }}</h4>
+    </div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

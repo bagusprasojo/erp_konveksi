@@ -1,0 +1,126 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <h3 class="mb-3">Laporan Stok</h3>
+  <div class="card shadow-sm mb-3">
+    <div class="card-header">Stok Kain</div>
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Seri</th>
+            <th>Bundling</th>
+            <th>Warna</th>
+            <th>Sisa (m)</th>
+            <th>Gudang</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in fabric_items %}
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.series_code }}</td>
+              <td>{{ item.bundle_code }}</td>
+              <td>{{ item.color }}</td>
+              <td>{{ item.length_remaining_m }}</td>
+              <td>{{ item.warehouse }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted">Tidak ada stok kain.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card shadow-sm mb-3">
+    <div class="card-header">WIP (Cutting Unit)</div>
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Batch</th>
+            <th>Produk</th>
+            <th>Sisa</th>
+            <th>Defect</th>
+            <th>Status</th>
+            <th>Gudang</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in cutting_units %}
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.batch }}</td>
+              <td>{{ item.product }}</td>
+              <td>{{ item.qty_remaining }}</td>
+              <td>{{ item.qty_defect }}</td>
+              <td>{{ item.status }}</td>
+              <td>{{ item.warehouse }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-muted">Tidak ada WIP.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-header">Barang Jadi</div>
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Produk</th>
+            <th>Qty</th>
+            <th>Status</th>
+            <th>Gudang</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in finished_goods %}
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.product }}</td>
+              <td>{{ item.qty_remaining }}</td>
+              <td>{{ item.status }}</td>
+              <td>{{ item.warehouse }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted">Tidak ada barang jadi.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card shadow-sm mt-3">
+    <div class="card-header">Bundling</div>
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Produk</th>
+            <th>Qty</th>
+            <th>Status</th>
+            <th>Gudang</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in bundle_stocks %}
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.bundle_product }}</td>
+              <td>{{ item.qty_remaining }}</td>
+              <td>{{ item.status }}</td>
+              <td>{{ item.warehouse }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted">Tidak ada bundling.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

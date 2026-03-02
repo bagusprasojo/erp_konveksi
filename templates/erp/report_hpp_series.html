@@ -1,0 +1,33 @@
+{% extends "erp/base.html" %}
+{% load erp_extras %}
+{% block content %}
+  <h3 class="mb-3">HPP per Seri Kain</h3>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Kode Seri</th>
+            <th>Motif</th>
+            <th>Qty FG</th>
+            <th>Total Cost</th>
+            <th>Rata-rata HPP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in hpp %}
+            <tr>
+              <td>{{ row.cutting_unit__batch__fabric_item__bundle__receipt__series__code }}</td>
+              <td>{{ row.cutting_unit__batch__fabric_item__bundle__receipt__series__motif }}</td>
+              <td>{{ row.qty }}</td>
+              <td>{{ row.total_cost|rupiah }}</td>
+              <td>{{ row.avg_cost|rupiah }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted">Belum ada data HPP.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

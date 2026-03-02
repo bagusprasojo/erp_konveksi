@@ -1,0 +1,190 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Kirim ke Subkon</h3>
+    <a class="btn btn-outline-secondary" href="{% url 'erp:subcon_transfer_list' %}">Kembali</a>
+  </div>
+  <div x-data="subconDispatch()" x-init="init()">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        {{ cutting_units_data|json_script:"cutting-units-data" }}
+        <form method="post" @submit="beforeSubmit">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          <div class="mb-3">
+            <label class="form-label">Subkon Tujuan</label>
+            {{ form.subcontractor }}
+            {{ form.subcontractor.errors }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Gudang Asal</label>
+            {{ form.from_warehouse }}
+            {{ form.from_warehouse.errors }}
+          </div>
+          <input type="hidden" name="cutting_unit_ids" x-model="ids">
+          <input type="hidden" name="qty_sends" x-model="qtys">
+          <div class="mb-3">
+            <label class="form-label">Cari WIP</label>
+            <input type="text" class="form-control" placeholder="Ketik nama produk atau ID..." x-model="query">
+          </div>
+          <div class="table-responsive" x-show="selectedWarehouseId && query.trim().length">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Qty Sisa</th>
+                  <th>Qty Kirim</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="unit in filteredUnits" :key="unit.id">
+                  <tr>
+                    <td x-text="unit.product"></td>
+                    <td x-text="unit.qty_remaining"></td>
+                    <td style="max-width: 160px;">
+                      <input type="number" min="0" class="form-control" x-model.number="quantities[unit.id]">
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-sm btn-outline-primary" @click="add(unit.id)">
+                        Tambah
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="filteredUnits.length === 0">
+                  <td colspan="4" class="text-center text-muted">Tidak ada hasil.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-muted" x-show="!selectedWarehouseId">Pilih gudang asal terlebih dahulu.</div>
+          <div class="text-muted" x-show="selectedWarehouseId && !query.trim().length">Ketik untuk mencari WIP.</div>
+          <div class="mb-3 mt-3">
+            <label class="form-label">Catatan Pengiriman</label>
+            {{ form.note }}
+            {{ form.note.errors }}
+          </div>
+          <div class="mt-3 d-flex justify-content-between align-items-center">
+            <div class="text-muted">Total Qty Kirim: <strong x-text="totalQty"></strong></div>
+            <button class="btn btn-primary" type="submit">Kirim</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-header">Daftar Kirim</div>
+      <div class="card-body">
+        <template x-for="row in rows" :key="row.id">
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <strong x-text="row.label"></strong>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+              <span class="badge bg-secondary" x-text="'Qty: ' + row.qty"></span>
+              <button class="btn btn-sm btn-outline-danger" type="button" @click="remove(row.id)">Hapus</button>
+            </div>
+          </div>
+        </template>
+        <div class="text-muted" x-show="rows.length === 0">Belum ada item.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("alpine:init", () => {
+      Alpine.data("subconDispatch", () => ({
+        units: [],
+        unitMap: {},
+        query: "",
+        rows: [],
+        selectedWarehouseId: "",
+        quantities: {},
+        ids: "",
+        qtys: "",
+        init() {
+          const data = JSON.parse(document.getElementById("cutting-units-data").textContent || "[]");
+          this.units = data;
+          this.unitMap = data.reduce((acc, unit) => {
+            acc[unit.id] = unit;
+            return acc;
+          }, {});
+          this.$watch("selectedWarehouseId", () => {
+            this.rows = [];
+            this.quantities = {};
+            this.query = "";
+            this.sync();
+          });
+        },
+        add(id) {
+          if (!this.selectedWarehouseId) {
+            alert("Pilih gudang asal terlebih dahulu.");
+            return;
+          }
+          const unit = this.unitMap[id];
+          if (!unit) {
+            alert("WIP tidak ditemukan.");
+            return;
+          }
+          if (unit.warehouse_id !== this.selectedWarehouseId) {
+            alert("WIP tidak sesuai gudang asal.");
+            return;
+          }
+          const maxQty = unit.qty_remaining;
+          const qty = parseInt(this.quantities[id] || 0, 10);
+          if (!qty || qty <= 0) {
+            alert("Qty harus lebih dari 0");
+            return;
+          }
+          if (qty > maxQty) {
+            alert("Qty melebihi sisa WIP");
+            return;
+          }
+          const existing = this.rows.find((row) => row.id === id);
+          if (existing) {
+            existing.qty = qty;
+          } else {
+            const label = unit.product;
+            this.rows.push({ id, qty, label });
+          }
+          this.quantities[id] = "";
+          this.sync();
+        },
+        remove(id) {
+          this.rows = this.rows.filter((row) => row.id !== id);
+          this.sync();
+        },
+        sync() {
+          this.ids = this.rows.map((row) => row.id).join(",");
+          this.qtys = this.rows.map((row) => row.qty).join(",");
+        },
+        get totalQty() {
+          return this.rows.reduce((sum, row) => sum + (parseInt(row.qty, 10) || 0), 0);
+        },
+        get filteredUnits() {
+          if (!this.selectedWarehouseId || !this.query) return [];
+          const q = this.query.trim().toLowerCase();
+          if (!q) return [];
+          return this.units.filter((unit) => {
+            const matchWarehouse = unit.warehouse_id === this.selectedWarehouseId;
+            const matchQuery =
+              unit.product.toLowerCase().includes(q) || unit.id.toLowerCase().includes(q);
+            const notSelected = !this.rows.find((row) => row.id === unit.id);
+            return matchWarehouse && matchQuery && notSelected;
+          });
+        },
+        beforeSubmit(event) {
+          if (!this.rows.length) {
+            event.preventDefault();
+            alert("Tambahkan minimal satu item.");
+          }
+          const whSelect = document.querySelector("select[name='from_warehouse']");
+          if (whSelect && !whSelect.value) {
+            event.preventDefault();
+            alert("Pilih gudang asal.");
+          }
+        },
+      }));
+    });
+  </script>
+{% endblock %}

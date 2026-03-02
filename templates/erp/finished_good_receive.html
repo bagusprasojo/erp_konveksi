@@ -1,0 +1,250 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div x-data="fgReceive()" x-init="init()">
+    <div class="card shadow-sm">
+      <div class="card-header">
+        <h4 class="mb-0">{{ title }}</h4>
+      </div>
+      <div class="card-body">
+        {{ cutting_units_data|json_script:"cutting-units-data" }}
+        {{ subcon_map|json_script:"subcon-map" }}
+        <form method="post" @submit="beforeSubmit">
+          {% csrf_token %}
+          {{ header_form.non_field_errors }}
+          {{ detail_form.non_field_errors }}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Subkon</label>
+              {{ header_form.subcontractor }}
+              {{ header_form.subcontractor.errors }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tanggal Transaksi</label>
+              {{ header_form.received_date }}
+              {{ header_form.received_date.errors }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Biaya Jahit per Pcs</label>
+              {{ header_form.sewing_cost_per_pcs }}
+              {{ header_form.sewing_cost_per_pcs.errors }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Gudang Barang Jadi</label>
+              {{ header_form.fg_warehouse }}
+              {{ header_form.fg_warehouse.errors }}
+            </div>
+          </div>
+
+          <input type="hidden" name="cutting_unit_ids" x-model="ids">
+          <input type="hidden" name="qty_goods" x-model="qtyGoods">
+          <input type="hidden" name="qty_defects" x-model="qtyDefects">
+
+          <div class="mt-4 mb-3">
+            <label class="form-label">Cari Cutting Unit</label>
+            <input type="text" class="form-control" placeholder="Ketik nama produk atau ID..." x-model="query">
+          </div>
+
+          <div class="table-responsive" x-show="selectedWarehouseId && query.trim().length">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Qty Sisa</th>
+                  <th>Qty Jadi</th>
+                  <th>Qty Defect</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="unit in filteredUnits" :key="unit.id">
+                  <tr>
+                    <td x-text="unit.product"></td>
+                    <td x-text="unit.qty_remaining"></td>
+                    <td style="max-width: 140px;">
+                      <input type="number" min="0" class="form-control" x-model.number="tempGoods[unit.id]">
+                    </td>
+                    <td style="max-width: 140px;">
+                      <input type="number" min="0" class="form-control" x-model.number="tempDefects[unit.id]">
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-sm btn-outline-primary" @click="add(unit.id)">
+                        Tambah
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="filteredUnits.length === 0">
+                  <td colspan="5" class="text-center text-muted">Tidak ada hasil.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-muted" x-show="!selectedWarehouseId">Pilih subkon terlebih dahulu.</div>
+          <div class="text-muted" x-show="selectedWarehouseId && !query.trim().length">Ketik untuk mencari cutting unit.</div>
+
+          <div class="card mt-3">
+            <div class="card-header">Detail Penerimaan</div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                  <thead>
+                    <tr>
+                      <th>Produk</th>
+                      <th style="width: 140px;">Qty Jadi</th>
+                      <th style="width: 140px;">Qty Defect</th>
+                      <th style="width: 80px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="row in rows" :key="row.id">
+                      <tr>
+                        <td x-text="row.label"></td>
+                        <td>
+                          <input type="number" min="0" class="form-control form-control-sm" x-model.number="row.qty_good" @input="sync()">
+                        </td>
+                        <td>
+                          <input type="number" min="0" class="form-control form-control-sm" x-model.number="row.qty_defect" @input="sync()">
+                        </td>
+                        <td>
+                          <button type="button" class="btn btn-sm btn-outline-danger" @click="remove(row.id)">Hapus</button>
+                        </td>
+                      </tr>
+                    </template>
+                    <tr x-show="rows.length === 0">
+                      <td colspan="4" class="text-center text-muted">Belum ada detail.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="form-label">Keterangan</label>
+            {{ header_form.note }}
+            {{ header_form.note.errors }}
+          </div>
+
+          <div class="mt-3 d-flex justify-content-between align-items-center">
+            <div class="text-muted">Total Qty Jadi: <strong x-text="totalGood"></strong> | Total Defect: <strong x-text="totalDefect"></strong></div>
+            <button type="submit" class="btn btn-primary">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("alpine:init", () => {
+      Alpine.data("fgReceive", () => ({
+        units: [],
+        unitMap: {},
+        subconMap: {},
+        selectedSubconId: "",
+        query: "",
+        rows: [],
+        tempGoods: {},
+        tempDefects: {},
+        ids: "",
+        qtyGoods: "",
+        qtyDefects: "",
+        init() {
+          this.units = JSON.parse(document.getElementById("cutting-units-data").textContent || "[]");
+          this.subconMap = JSON.parse(document.getElementById("subcon-map").textContent || "{}");
+          this.unitMap = this.units.reduce((acc, unit) => {
+            acc[unit.id] = unit;
+            return acc;
+          }, {});
+          this.$watch("selectedSubconId", () => {
+            this.rows = [];
+            this.tempGoods = {};
+            this.tempDefects = {};
+            this.query = "";
+            this.sync();
+          });
+        },
+        get selectedWarehouseId() {
+          return this.subconMap[this.selectedSubconId] || "";
+        },
+        add(id) {
+          if (!this.selectedWarehouseId) {
+            alert("Pilih subkon terlebih dahulu.");
+            return;
+          }
+          const unit = this.unitMap[id];
+          if (!unit) {
+            alert("Cutting unit tidak ditemukan.");
+            return;
+          }
+          if (unit.warehouse_id !== this.selectedWarehouseId) {
+            alert("Cutting unit tidak sesuai subkon terpilih.");
+            return;
+          }
+          const qtyGood = parseInt(this.tempGoods[id] || 0, 10);
+          const qtyDefect = parseInt(this.tempDefects[id] || 0, 10);
+          if (qtyGood <= 0 && qtyDefect <= 0) {
+            alert("Isi qty jadi atau qty defect.");
+            return;
+          }
+          const total = qtyGood + qtyDefect;
+          if (total > unit.qty_remaining) {
+            alert("Total qty melebihi sisa WIP.");
+            return;
+          }
+          const existing = this.rows.find((row) => row.id === id);
+          if (existing) {
+            existing.qty_good = qtyGood;
+            existing.qty_defect = qtyDefect;
+          } else {
+            this.rows.push({
+              id,
+              label: unit.product,
+              qty_good: qtyGood,
+              qty_defect: qtyDefect,
+            });
+          }
+          this.tempGoods[id] = "";
+          this.tempDefects[id] = "";
+          this.sync();
+        },
+        remove(id) {
+          this.rows = this.rows.filter((row) => row.id !== id);
+          this.sync();
+        },
+        sync() {
+          this.ids = this.rows.map((row) => row.id).join(",");
+          this.qtyGoods = this.rows.map((row) => row.qty_good || 0).join(",");
+          this.qtyDefects = this.rows.map((row) => row.qty_defect || 0).join(",");
+        },
+        get totalGood() {
+          return this.rows.reduce((sum, row) => sum + (parseInt(row.qty_good, 10) || 0), 0);
+        },
+        get totalDefect() {
+          return this.rows.reduce((sum, row) => sum + (parseInt(row.qty_defect, 10) || 0), 0);
+        },
+        get filteredUnits() {
+          if (!this.selectedWarehouseId || !this.query.trim().length) return [];
+          const q = this.query.trim().toLowerCase();
+          return this.units.filter((unit) => {
+            const matchWarehouse = unit.warehouse_id === this.selectedWarehouseId;
+            const matchQuery =
+              unit.product.toLowerCase().includes(q) || unit.id.toLowerCase().includes(q);
+            const notSelected = !this.rows.find((row) => row.id === unit.id);
+            return matchWarehouse && matchQuery && notSelected;
+          });
+        },
+        beforeSubmit(event) {
+          if (!this.selectedSubconId) {
+            event.preventDefault();
+            alert("Subkon wajib dipilih.");
+            return;
+          }
+          if (!this.rows.length) {
+            event.preventDefault();
+            alert("Tambahkan minimal satu detail.");
+          }
+        },
+      }));
+    });
+  </script>
+{% endblock %}

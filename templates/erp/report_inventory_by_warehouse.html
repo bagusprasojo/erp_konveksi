@@ -1,0 +1,35 @@
+{% extends "erp/base.html" %}
+{% load erp_extras %}
+{% block content %}
+  <h3 class="mb-3">Nilai Persediaan per Gudang</h3>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Gudang</th>
+            <th>Nilai Kain</th>
+            <th>Nilai WIP</th>
+            <th>Nilai FG</th>
+            <th>Nilai Bundling</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.warehouse.name }}</td>
+              <td>{{ row.fabric_value|rupiah }}</td>
+              <td>{{ row.wip_value|rupiah }}</td>
+              <td>{{ row.fg_value|rupiah }}</td>
+              <td>{{ row.bundle_value|rupiah }}</td>
+              <td>{{ row.total|rupiah }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted">Belum ada data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

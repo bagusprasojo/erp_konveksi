@@ -1,0 +1,44 @@
+{% extends "erp/base.html" %}
+{% load erp_extras %}
+{% block content %}
+  <h3 class="mb-3">Nilai Persediaan</h3>
+  <div class="row g-3">
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Nilai Kain</div>
+          <h4>{{ fabric_value|rupiah }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Nilai WIP</div>
+          <h4>{{ cutting_value|rupiah }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Nilai Barang Jadi</div>
+          <h4>{{ fg_value|rupiah }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Nilai Bundling</div>
+          <h4>{{ bundle_value|rupiah }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card shadow-sm mt-3">
+    <div class="card-body">
+      <h5>Total Persediaan: {{ total_value|rupiah }}</h5>
+    </div>
+  </div>
+{% endblock %}

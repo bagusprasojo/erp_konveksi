@@ -1,0 +1,71 @@
+{% extends "erp/base.html" %}
+{% load erp_extras %}
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h3 class="mb-0">{{ title }}</h3>
+    <div class="d-flex gap-2">
+      {% if has_search %}
+        <form method="get" class="d-flex gap-2">
+          <input
+            type="text"
+            name="q"
+            class="form-control"
+            placeholder="Cari..."
+            value="{{ search_query }}"
+          >
+          <button class="btn btn-outline-secondary" type="submit">Cari</button>
+        </form>
+      {% endif %}
+      {% if create_url %}
+        <a class="btn btn-primary" href="{% url create_url %}">Tambah</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              {% for label, field in columns %}
+                <th>{{ label }}</th>
+              {% endfor %}
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for obj in object_list %}
+              <tr>
+                {% for label, field in columns %}
+                  <td>{{ obj|attr:field }}</td>
+                {% endfor %}
+                <td class="d-flex gap-2">
+                  {% if detail_url_name %}
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url detail_url_name obj.id %}">Detail</a>
+                  {% endif %}
+                  {% if edit_url_name %}
+                    <a class="btn btn-sm btn-outline-primary" href="{% url edit_url_name obj.id %}">Edit</a>
+                  {% endif %}
+                  {% if delete_url_name %}
+                    <form
+                      method="post"
+                      action="{% url delete_url_name obj.id %}"
+                      {% if delete_confirm_message %}onsubmit="return confirm('{{ delete_confirm_message }}')"{% endif %}
+                    >
+                      {% csrf_token %}
+                      <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="{{ columns|length|add:1 }}" class="text-center text-muted">Belum ada data.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h4 class="mb-0">{{ title }}</h4>
+    </div>
+    <div class="card-body">
+      {{ series_code_map|json_script:"series-code-map" }}
+      {{ series_meta_map|json_script:"series-meta-map" }}
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="mb-3">
+          <label class="form-label">Seri Produk</label>
+          {{ form.series }}
+          {{ form.series.errors }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Kode Produk</label>
+          {{ form.code }}
+          {{ form.code.errors }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Warna</label>
+          {{ form.color }}
+          {{ form.color.errors }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Nama Produk</label>
+          {{ form.name }}
+          {{ form.name.errors }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Harga Jual</label>
+          {{ form.selling_price }}
+          {{ form.selling_price.errors }}
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const seriesSelect = document.getElementById("id_series");
+      const codeInput = document.getElementById("id_code");
+      const colorInput = document.getElementById("id_color");
+      const nameInput = document.getElementById("id_name");
+      if (!seriesSelect || !codeInput || !colorInput || !nameInput) return;
+
+      const seriesCodeMap = JSON.parse(
+        document.getElementById("series-code-map").textContent || "{}"
+      );
+      const seriesMetaMap = JSON.parse(
+        document.getElementById("series-meta-map").textContent || "{}"
+      );
+
+      let nameTouched = false;
+      let seriesChanged = false;
+      const initialCode = codeInput.value || "";
+      const initialName = nameInput.value || "";
+      const isEdit = Boolean(initialCode);
+      if (isEdit && initialName) {
+        nameTouched = true;
+      }
+
+      const buildName = () => {
+        const seriesId = seriesSelect.value;
+        const meta = seriesMetaMap[seriesId] || {};
+        const color = (colorInput.value || "").trim();
+        const parts = [];
+        if (meta.name) parts.push(meta.name);
+        if (meta.size) parts.push(meta.size);
+        if (color) parts.push(color);
+        return parts.join(" ").trim();
+      };
+
+      const updateCode = () => {
+        const seriesId = seriesSelect.value;
+        if (isEdit) {
+          return;
+        }
+        codeInput.value = seriesCodeMap[seriesId] || "";
+      };
+
+      const updateName = () => {
+        if (isEdit) return;
+        if (nameTouched) return;
+        nameInput.value = buildName();
+      };
+
+      seriesSelect.addEventListener("change", () => {
+        seriesChanged = true;
+        nameTouched = false;
+        updateCode();
+        updateName();
+      });
+
+      colorInput.addEventListener("input", () => {
+        updateName();
+      });
+
+      nameInput.addEventListener("input", () => {
+        nameTouched = true;
+      });
+
+      updateCode();
+      updateName();
+    })();
+  </script>
+{% endblock %}

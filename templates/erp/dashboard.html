@@ -1,0 +1,48 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="row g-3">
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Kain Item</div>
+          <h3>{{ fabric_count }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Cutting Ready</div>
+          <h3>{{ cutting_ready }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Cutting di Subkon</div>
+          <h3>{{ cutting_subcon }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Barang Jadi Ready</div>
+          <h3>{{ fg_ready }}</h3>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4">
+    <div class="card shadow-sm">
+      <div class="card-header">
+        Ringkasan
+      </div>
+      <div class="card-body">
+        <p>Total transaksi penjualan: <strong>{{ sales_count }}</strong></p>
+        <p class="text-muted mb-0">Gunakan menu di kiri untuk mengelola modul.</p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

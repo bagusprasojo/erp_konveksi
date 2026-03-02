@@ -1,0 +1,68 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Detail Cutting Batch</h3>
+    <div class="d-flex gap-2">
+      {% if not has_units %}
+        <a class="btn btn-success" href="{% url 'erp:cutting_batch_process' batch.id %}">Proses Cutting</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <p><strong>Tanggal:</strong> {{ batch.cut_date }}</p>
+      <p><strong>Produk:</strong> {{ batch.product }}</p>
+      <p><strong>Qty:</strong> {{ batch.result_qty }}</p>
+      <p><strong>Gudang WIP:</strong> {{ batch.wip_warehouse }}</p>
+      <p><strong>Biaya Potong/pcs:</strong> {{ batch.cutting_cost_per_pcs }}</p>
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-header">Tambah Kain</div>
+        <div class="card-body">
+          {% if has_units %}
+            <div class="alert alert-info mb-0">Batch sudah diproses.</div>
+          {% else %}
+            <form method="post">
+              {% csrf_token %}
+              {{ form.non_field_errors }}
+              {{ form.as_p }}
+              <button class="btn btn-primary">Tambah</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="card shadow-sm">
+        <div class="card-header">Daftar Kain</div>
+        <div class="card-body">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Seri</th>
+                <th>Bundling</th>
+                <th>Warna</th>
+                <th>Pakai (m)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>{{ item.fabric_item.series_code }}</td>
+                  <td>{{ item.fabric_item.bundle_code }}</td>
+                  <td>{{ item.fabric_item.color }}</td>
+                  <td>{{ item.used_length_m }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-center text-muted">Belum ada kain.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

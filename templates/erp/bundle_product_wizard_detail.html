@@ -1,0 +1,142 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h4 class="mb-0">{{ title }}</h4>
+    </div>
+    <div class="card-body">
+      {{ product_options|json_script:"product-options" }}
+      {{ initial_rows|default:"[]"|json_script:"initial-rows" }}
+      <div class="mb-3">
+        <div class="text-muted">Header</div>
+        <div><strong>Seri:</strong> {{ series }}</div>
+        <div><strong>Kode:</strong> {{ header.code }}</div>
+        <div><strong>Nama:</strong> {{ header.name }}</div>
+        <div><strong>Harga Jual:</strong> {{ header.selling_price }}</div>
+        <div><strong>Catatan:</strong> {{ header.notes }}</div>
+      </div>
+
+      <form method="post" x-data="bundleWizard()" x-init="init()" @submit="beforeSubmit">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <input type="hidden" name="product_ids" x-model="productIds">
+        <input type="hidden" name="qtys" x-model="qtys">
+
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-md-7">
+            <label class="form-label">Produk Manufaktur</label>
+            <select class="form-select" x-model="selectedProductId">
+              <option value="">-- pilih produk --</option>
+              <template x-for="opt in options" :key="opt.id">
+                <option :value="opt.id" x-text="opt.label"></option>
+              </template>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Qty</label>
+            <input type="number" min="1" class="form-control" x-model.number="selectedQty">
+          </div>
+          <div class="col-md-2">
+            <button type="button" class="btn btn-outline-primary w-100" @click="addItem">Tambah</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>Produk</th>
+                <th style="width: 160px;">Qty</th>
+                <th style="width: 80px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="row in rows" :key="row.id">
+                <tr>
+                  <td x-text="row.label"></td>
+                  <td>
+                    <input type="number" min="1" class="form-control form-control-sm" x-model.number="row.qty" @input="sync()">
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn-sm btn-outline-danger" @click="removeItem(row.id)">Hapus</button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="rows.length === 0">
+                <td colspan="3" class="text-center text-muted">Belum ada komponen.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-end">
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("alpine:init", () => {
+      Alpine.data("bundleWizard", () => ({
+        options: [],
+        rows: [],
+        selectedProductId: "",
+        selectedQty: 1,
+        productIds: "",
+        qtys: "",
+        init() {
+          this.options = JSON.parse(document.getElementById("product-options").textContent || "[]");
+          const initial = JSON.parse(document.getElementById("initial-rows").textContent || "[]");
+          if (initial.length) {
+            this.rows = initial.map((row) => ({
+              id: row.id,
+              label: row.label,
+              qty: row.qty,
+            }));
+            this.sync();
+          }
+        },
+        addItem() {
+          if (!this.selectedProductId) {
+            alert("Pilih produk manufaktur.");
+            return;
+          }
+          const qty = parseInt(this.selectedQty || 0, 10);
+          if (!qty || qty <= 0) {
+            alert("Qty harus lebih dari 0.");
+            return;
+          }
+          const opt = this.options.find((o) => o.id === this.selectedProductId);
+          if (!opt) {
+            alert("Produk tidak valid.");
+            return;
+          }
+          const existing = this.rows.find((row) => row.id === this.selectedProductId);
+          if (existing) {
+            existing.qty = qty;
+          } else {
+            this.rows.push({ id: this.selectedProductId, label: opt.label, qty });
+          }
+          this.selectedProductId = "";
+          this.selectedQty = 1;
+          this.sync();
+        },
+        removeItem(id) {
+          this.rows = this.rows.filter((row) => row.id !== id);
+          this.sync();
+        },
+        sync() {
+          this.productIds = this.rows.map((row) => row.id).join(",");
+          this.qtys = this.rows.map((row) => row.qty).join(",");
+        },
+        beforeSubmit(event) {
+          if (!this.rows.length) {
+            event.preventDefault();
+            alert("Tambahkan minimal satu komponen.");
+          }
+        },
+      }));
+    });
+  </script>
+{% endblock %}

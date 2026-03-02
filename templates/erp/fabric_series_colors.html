@@ -1,0 +1,57 @@
+{% extends "erp/base.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Warna Default Seri: {{ series.code }}</h3>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-header">Tambah Warna</div>
+        <div class="card-body">
+          <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="mb-3">
+              <label class="form-label">Nama Warna</label>
+              {{ form.name }}
+              {{ form.name.errors }}
+            </div>
+            <button class="btn btn-primary">Tambah</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="card shadow-sm">
+        <div class="card-header">Daftar Warna</div>
+        <div class="card-body">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Warna</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for color in colors %}
+                <tr>
+                  <td>{{ color.name }}</td>
+                  <td class="d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'erp:fabric_series_color_edit' series.id color.id %}">Edit</a>
+                    <form method="post" action="{% url 'erp:fabric_series_color_delete' series.id color.id %}">
+                      {% csrf_token %}
+                      <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="2" class="text-center text-muted">Belum ada warna.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="text-muted small">Warna ini akan menjadi default saat input bundling pada penerimaan kain.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

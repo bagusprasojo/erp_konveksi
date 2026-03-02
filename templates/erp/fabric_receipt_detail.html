@@ -1,0 +1,114 @@
+{% extends "erp/base.html" %}
+{% load erp_extras %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Detail Penerimaan Kain</h3>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'erp:fabric_receipt_edit' receipt.id %}">Edit</a>
+      <form
+        method="post"
+        action="{% url 'erp:fabric_receipt_delete' receipt.id %}"
+        onsubmit="return confirm('Yakin hapus penerimaan kain ini?')"
+      >
+        {% csrf_token %}
+        <button class="btn btn-outline-danger" type="submit">Hapus</button>
+      </form>
+    </div>
+  </div>
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <p><strong>Seri:</strong> {{ receipt.series }} <a class="ms-2 small" href="{% url 'erp:fabric_series_colors' receipt.series.id %}">Kelola warna</a></p>
+      <p><strong>Supplier:</strong> {{ receipt.supplier }}</p>
+      <p><strong>Tanggal:</strong> {{ receipt.receipt_date }}</p>
+      <p><strong>Gudang:</strong> {{ receipt.warehouse }}</p>
+      <p><strong>Harga/M:</strong> {{ receipt.price_per_meter }}</p>
+      {% if default_colors %}
+        <p><strong>Default warna:</strong> {{ default_colors|join:", " }}</p>
+      {% else %}
+        <p class="text-warning mb-0">Default warna belum ada. Tambahkan di master seri kain.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Tambah Bundling</div>
+        <div class="card-body">
+          {% if default_colors %}
+            <form method="post">
+              {% csrf_token %}
+              {{ form.non_field_errors }}
+              <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                  <thead>
+                    <tr>
+                      <th>Warna</th>
+                      <th>Panjang (m)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for color_field, length_field in form.color_fields %}
+                      <tr>
+                        <td>{{ form|attr:color_field }}</td>
+                        <td>{{ form|attr:length_field }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              <button class="btn btn-primary">Tambah Bundling</button>
+            </form>
+          {% else %}
+            <div class="alert alert-warning mb-0">Tambahkan warna default dulu agar bisa input bundling.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Daftar Bundling</div>
+        <div class="card-body">
+          {% for bundle in bundles %}
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">{{ bundle.code }}</h6>
+                <form
+                  method="post"
+                  action="{% url 'erp:fabric_bundle_delete' receipt.id bundle.id %}"
+                  onsubmit="return confirm('Yakin hapus bundling ini?')"
+                >
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Hapus Bundling</button>
+                </form>
+              </div>
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th>Warna</th>
+                    <th>Panjang</th>
+                    <th>Sisa</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in bundle.items.all %}
+                    <tr>
+                      <td>{{ item.color }}</td>
+                      <td>{{ item.length_initial_m }}</td>
+                      <td>{{ item.length_remaining_m }}</td>
+                      <td>
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'erp:fabric_item_qty_edit' receipt.id item.id %}">Edit Qty</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% empty %}
+            <div class="text-muted">Belum ada bundling.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
